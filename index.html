@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Satz-Sammlung</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#17212b;--tx:#f5f5f5;--hint:#708499;--link:#6ab3f3;--btn:#2b5278;--btntx:#fff;--sec:#232e3c;--hdr:#17212b;--acc:#6ab2f2;--ok:#4cd964;--star:#ffcc00}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.35 -apple-system,system-ui,Roboto,"Segoe UI",sans-serif}
+body{padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--sab,0px) + 70px);padding-left:var(--sal,0px);padding-right:var(--sar,0px)}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(var(--sat,0px) + var(--csat,0px) + 8px) 10px 6px;border-bottom:1px solid rgba(127,127,127,.18)}
+.kopf{display:flex;align-items:center;justify-content:space-between;margin:0 2px 6px;font-weight:700;font-size:15px}
+.vb{border:0;background:var(--sec);color:var(--tx);border-radius:10px;padding:6px 12px;font-size:14px}
+.row1{display:flex;gap:8px;align-items:center}
+.search{flex:1;background:var(--sec);color:var(--tx);border:0;border-radius:12px;padding:11px 14px;font-size:16px;outline:none}
+.search::placeholder{color:var(--hint)}
+.count{font-size:12px;color:var(--hint);white-space:nowrap;text-align:right;line-height:1.2}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:0;background:var(--sec);color:var(--tx);padding:7px 13px;border-radius:18px;font-size:14px;white-space:nowrap}
+.chip.on{background:var(--btn);color:var(--btntx)}
+.chip small{opacity:.65;margin-left:4px}
+main{padding:8px 10px}
+.card{background:var(--sec);border-radius:14px;margin:0 0 12px;padding:11px 10px 8px}
+.regel{font-size:14px;color:var(--tx);margin:0 4px 8px;font-weight:600}
+.meta{display:flex;gap:6px;align-items:center;margin:0 4px 6px;font-size:12px;color:var(--hint)}
+.badge{background:#e53935;color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;letter-spacing:.3px}
+.rub{color:var(--acc)}
+.satz{display:flex;align-items:stretch;gap:6px;margin:0 0 7px}
+.sbtn{flex:1;text-align:left;border:0;background:rgba(127,127,127,.14);color:var(--tx);font-size:17px;line-height:1.35;padding:13px 13px;border-radius:12px;position:relative;transition:background .15s;word-break:break-word}
+.sbtn:active{background:rgba(127,127,127,.32)}
+.satz.ok .sbtn{background:rgba(76,217,100,.28)}
+.satz.ok .sbtn::after{content:"Kopiert ✓";position:absolute;right:10px;top:6px;font-size:12px;font-weight:700;color:var(--ok)}
+.star{flex:0 0 46px;border:0;background:rgba(127,127,127,.14);color:var(--hint);font-size:22px;border-radius:12px}
+.star.on{color:var(--star)}
+.leer{text-align:center;color:var(--hint);padding:40px 10px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translate(-50%,20px);background:rgba(30,30,30,.95);color:#fff;padding:10px 18px;border-radius:22px;font-weight:600;opacity:0;pointer-events:none;transition:.18s;z-index:20}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.fehler{background:#5a2a2a;color:#fff;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+</style></head><body>
+<div class="top">
+  <div class="kopf"><span>📚 Satz-Sammlung</span><button class="vb" id="vb" style="display:none">⛶ Vollbild</button></div>
+  <div class="row1"><input id="q" class="search" type="search" placeholder="🔍 Suchen: Satz, Regel, Rubrik" autocomplete="off" enterkeyhint="search">
+  <div class="count" id="count"></div></div>
+  <div class="chips" id="chips"></div>
+</div>
+<main id="main"><div class="leer">Lade …</div></main>
+<div class="toast" id="toast">Kopiert ✓</div>
+<script>
+(function(){
+var tg=window.Telegram&&Telegram.WebApp;
+var $=function(i){return document.getElementById(i)};
+function theme(){
+  if(!tg||!tg.themeParams)return;var p=tg.themeParams,r=document.documentElement.style;
+  var m={bg_color:"--bg",text_color:"--tx",hint_color:"--hint",link_color:"--link",button_color:"--btn",button_text_color:"--btntx",secondary_bg_color:"--sec",accent_text_color:"--acc"};
+  for(var k in m)if(p[k])r.setProperty(m[k],p[k]);
+  try{tg.setHeaderColor(p.bg_color||"#17212b");tg.setBackgroundColor(p.bg_color||"#17212b")}catch(e){}
+}
+function insets(){
+  if(!tg)return;var r=document.documentElement.style,a=tg.safeAreaInset||{},c=tg.contentSafeAreaInset||{};
+  r.setProperty("--sat",(a.top||0)+"px");r.setProperty("--sab",(a.bottom||0)+"px");r.setProperty("--sal",(a.left||0)+"px");r.setProperty("--sar",(a.right||0)+"px");
+  r.setProperty("--csat",(c.top||0)+"px");
+}
+function vbText(){var b=$("vb");if(b)b.textContent=tg&&tg.isFullscreen?"✕ Vollbild beenden":"⛶ Vollbild"}
+function ok(v){try{return tg.isVersionAtLeast(v)}catch(e){return false}}
+if(tg){
+  try{tg.ready();tg.expand();}catch(e){}
+  try{if(ok("7.7"))tg.disableVerticalSwipes()}catch(e){}
+  theme();insets();
+  if(tg.onEvent){tg.onEvent("themeChanged",theme);["safeAreaChanged","contentSafeAreaChanged","viewportChanged"].forEach(function(n){tg.onEvent(n,insets)});
+    tg.onEvent("fullscreenChanged",function(){insets();vbText()});tg.onEvent("fullscreenFailed",function(){toast("Vollbild nicht möglich")})}
+  try{if(ok("8.0")){tg.requestFullscreen();var vb=$("vb");vb.style.display="";vb.onclick=function(){try{tg.isFullscreen?tg.exitFullscreen():tg.requestFullscreen()}catch(e){}}}}catch(e){}
+}
+var D=null,filter="neu",query="",favs=[];
+try{favs=JSON.parse(localStorage.getItem("favs")||"[]")}catch(e){}
+function saveFavs(){try{localStorage.setItem("favs",JSON.stringify(favs))}catch(e){}}
+var norm=function(s){return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")};
+function haptic(t){try{tg.HapticFeedback.notificationOccurred(t||"success")}catch(e){try{tg.HapticFeedback.impactOccurred("light")}catch(e2){}}}
+function tick(){try{tg.HapticFeedback.selectionChanged()}catch(e){}}
+var tt;function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("show")},1100)}
+function kopieren(text,row){
+  function fertig(){haptic("success");toast("Kopiert ✓");row.classList.add("ok");setTimeout(function(){row.classList.remove("ok")},1400)}
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=text;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,99999);var ok=false;
+    try{ok=document.execCommand("copy")}catch(e){}document.body.removeChild(ta);
+    if(ok)fertig();else{haptic("error");toast("Kopieren nicht möglich")}
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(fertig,fallback)}else fallback();
+}
+function treffer(t){
+  if(!query)return true;var q=norm(query).split(/\s+/).filter(Boolean),h=norm(t.rubrik+" "+t.regel+" "+t.saetze.join(" "));
+  return q.every(function(w){return h.indexOf(w)>-1});
+}
+function sichtbar(){
+  var l=D.tipps.slice();
+  if(query)return l.filter(treffer);                       // Suche durchsucht immer alles
+  if(filter==="neu"){var n=l.filter(function(t){return t.neu});return n.length?n:l.slice(0,8)}
+  if(filter==="fav")return l.filter(function(t){return t.saetze.some(function(s){return favs.indexOf(s)>-1})});
+  if(filter!=="alle")return l.filter(function(t){return t.rubrik===filter});
+  return l;
+}
+function chips(){
+  var c=$("chips");c.innerHTML="";
+  var nNeu=D.tipps.filter(function(t){return t.neu}).length;
+  var defs=[["neu","🆕 Neueste",nNeu||""],["alle","Alle",D.tipps.length],["fav","⭐ Favoriten",favs.length||""]];
+  D.rubriken.forEach(function(r){var n=D.tipps.filter(function(t){return t.rubrik===r}).length;if(n)defs.push([r,r,n])});
+  defs.forEach(function(d){
+    var b=document.createElement("button");b.className="chip"+(filter===d[0]&&!query?" on":"");b.textContent=d[1];
+    if(d[2]!==""){var s=document.createElement("small");s.textContent=d[2];b.appendChild(s)}
+    b.onclick=function(){filter=d[0];$("q").value="";query="";tick();render();window.scrollTo(0,0);b.scrollIntoView({inline:"center",block:"nearest"})};
+    c.appendChild(b);
+  });
+}
+function datumKurz(d){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||"");return m?m[3]+"."+m[2]+".":""}
+function render(){
+  if(!D)return;
+  $("count").innerHTML=D.anzahl_tipps+" Tipps<br>"+D.anzahl_saetze+" Sätze";
+  chips();
+  var main=$("main");main.innerHTML="";var l=sichtbar();
+  if(!l.length){var e=document.createElement("div");e.className="leer";e.textContent=query?"Nichts gefunden für „"+query+"“":(filter==="fav"?"Noch keine Favoriten – tipp auf ☆ neben einem Satz":"Keine Tipps");main.appendChild(e);return}
+  var frag=document.createDocumentFragment();
+  l.forEach(function(t){
+    var card=document.createElement("section");card.className="card";
+    var meta=document.createElement("div");meta.className="meta";
+    if(t.neu){var b=document.createElement("span");b.className="badge";b.textContent="NEU";meta.appendChild(b)}
+    var r=document.createElement("span");r.className="rub";r.textContent=t.rubrik;meta.appendChild(r);
+    var dk=datumKurz(t.datum);if(dk){var dd=document.createElement("span");dd.textContent="· "+dk;meta.appendChild(dd)}
+    card.appendChild(meta);
+    var g=document.createElement("div");g.className="regel";g.textContent=t.regel;card.appendChild(g);
+    t.saetze.forEach(function(s){
+      var row=document.createElement("div");row.className="satz";
+      var b=document.createElement("button");b.className="sbtn";b.textContent=s;b.onclick=function(){kopieren(s,row)};
+      var st=document.createElement("button");var an=favs.indexOf(s)>-1;st.className="star"+(an?" on":"");st.textContent=an?"★":"☆";st.setAttribute("aria-label","Favorit");
+      st.onclick=function(){var i=favs.indexOf(s);if(i>-1)favs.splice(i,1);else favs.push(s);saveFavs();tick();
+        var on=favs.indexOf(s)>-1;st.className="star"+(on?" on":"");st.textContent=on?"★":"☆";if(filter==="fav"&&!on&&!query)render();else chips()};
+      row.appendChild(b);row.appendChild(st);card.appendChild(row);
+    });
+    frag.appendChild(card);
+  });
+  main.appendChild(frag);
+}
+var st;$("q").addEventListener("input",function(e){query=e.target.value.trim();clearTimeout(st);st=setTimeout(render,120)});
+$("q").addEventListener("keydown",function(e){if(e.key==="Enter")e.target.blur()});
+function fehler(m){var e=document.createElement("div");e.className="fehler";e.textContent=m;var mn=$("main");if(mn.firstChild&&mn.firstChild.className==="fehler")mn.removeChild(mn.firstChild);mn.insertBefore(e,mn.firstChild)}
+function b64u(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function getKey(){
+  var h=(location.hash||"").replace(/^#/,""),k="";
+  h.split("&").forEach(function(p){if(p.indexOf("k=")===0)k=p.slice(2)});
+  if(k){try{localStorage.setItem("saetze_enc_k",k)}catch(e){}return k}
+  try{return localStorage.getItem("saetze_enc_k")||""}catch(e){return ""}
+}
+function neuMarkieren(j){
+  var g=new Date(Date.now()-2*864e5),p=function(n){return (n<10?"0":"")+n};
+  var grenze=g.getFullYear()+"-"+p(g.getMonth()+1)+"-"+p(g.getDate());
+  j.tipps.forEach(function(t){t.neu=((t.datum||"")>=grenze)});
+  return j;
+}
+function laden(){
+  var key=getKey();
+  if(!key){if(!D){$("main").innerHTML=""}fehler("Bitte über den angepinnten Button bei @Jamavisbot öffnen.");return}
+  fetch("./saetze.enc.json?t="+Date.now(),{cache:"no-store"}).then(function(r){
+    if(!r.ok)throw new Error("Fehler "+r.status);return r.json()
+  }).then(function(e){
+    var iv=b64u0(e.iv),ct=b64u0(e.ct);
+    return crypto.subtle.importKey("raw",b64u(key),"AES-GCM",false,["decrypt"]).then(function(ck){
+      return crypto.subtle.decrypt({name:"AES-GCM",iv:iv},ck,ct)
+    })
+  }).then(function(buf){
+    var j=neuMarkieren(JSON.parse(new TextDecoder("utf-8").decode(buf)));
+    D=j;try{localStorage.setItem("cache",JSON.stringify(j))}catch(e){}
+    var f=$("main").firstChild;if(f&&f.className==="fehler")$("main").removeChild(f);render()
+  }).catch(function(e){
+    var m=(e&&e.name==="OperationError")?"Entschlüsselung fehlgeschlagen – bitte über den angepinnten Button bei @Jamavisbot öffnen.":(e.message||"Laden fehlgeschlagen");
+    if(!D){try{D=JSON.parse(localStorage.getItem("cache"))}catch(x){}if(D&&D.tipps){render();fehler("Offline – zeige gespeicherten Stand")}else{D=null;$("main").innerHTML="";fehler(m)}}
+    else fehler(m);
+  });
+}
+function b64u0(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+try{D=JSON.parse(localStorage.getItem("cache"))}catch(x){}if(D){render();fehler("Offline – zeige gespeicherten Stand")}else{$("main").innerHTML="";fehler(e.message||"Laden fehlgeschlagen")}}
+    else fehler(e.message||"Aktualisieren fehlgeschlagen");
+  });
+}
+try{D=JSON.parse(localStorage.getItem("cache"));if(D&&D.tipps)render();else D=null}catch(e){D=null}
+laden();
+document.addEventListener("visibilitychange",function(){if(!document.hidden)laden()});
+if(tg&&tg.onEvent)tg.onEvent("activated",laden);
+})();
+</script></body></html>
