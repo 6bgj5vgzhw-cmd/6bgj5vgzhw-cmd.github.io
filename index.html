@@ -178,10 +178,6 @@ function laden(){
   });
 }
 function b64u0(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
-try{D=JSON.parse(localStorage.getItem("cache"))}catch(x){}if(D){render();fehler("Offline – zeige gespeicherten Stand")}else{$("main").innerHTML="";fehler(e.message||"Laden fehlgeschlagen")}}
-    else fehler(e.message||"Aktualisieren fehlgeschlagen");
-  });
-}
 try{D=JSON.parse(localStorage.getItem("cache"));if(D&&D.tipps)render();else D=null}catch(e){D=null}
 laden();
 document.addEventListener("visibilitychange",function(){if(!document.hidden)laden()});
